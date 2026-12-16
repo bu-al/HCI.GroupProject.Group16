@@ -16,7 +16,7 @@ Oder über Github Pages die [Live-Demo ansehen](https://bu-al.github.io/HCI.Grou
 
 - Alle Seiten sind statisch und nutzen HTML, CSS sowie JavaScript.
 - Es gibt folgende Quizarten: Jahreszahl-Schätzung.
-- Der Spielverlauf und die Bestenliste sind nur auf dem jeweiligen Gerät verfügbar; es gibt keine Konten oder Online-Funktionen.
+- Der Spielverlauf und die Bestenliste sind nur auf dem jeweiligen Gerät verfügbar. Es gibt keine Konten oder Online-Funktionen.
 - Die Werkbilder fehlen derzeit noch. In der Quizansicht ist der Bildbereich als Platzhalter gekennzeichnet und muss später durch die API ergänzt werden.
 
 Team-Mitglieder:
