@@ -10,6 +10,7 @@ on:
 # Berechtigungen setzen, damit GitHub Pages veröffentlicht werden darf
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -31,11 +32,33 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp -R sites css js _site/
+          if [ -d assets ]; then cp -R assets _site/; fi
+          cat > _site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="de">
+          <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="0; url=sites/index.html">
+            <title>Quizéeum</title>
+          </head>
+          <body>
+            <p><a href="sites/index.html">Quizéeum öffnen</a></p>
+          </body>
+          </html>
+          EOF
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          name: github-pages
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
