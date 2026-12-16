@@ -13,7 +13,7 @@
     <script src="../../js/records.js" defer></script>
 </head>
 <header class="sketch-header">
-    <a class="brand brand-image" href="../../index.html" aria-label="Quizéeum Startseite">
+    <a class="brand brand-image" href="../index.html" aria-label="Quizéeum Startseite">
         Quizéeum
     </a>
 </header>
@@ -21,6 +21,27 @@
 <body>
     <main class="page-shell list-page">
         <!-- Record Statistiken-->
+        <section class="panel record-panel" aria-label="Statistik">
+            <h1>Deine Statistik</h1>
+            <p class="subtext">Hier siehst du deine bisherigen Ergebnisse.</p>
+
+            <div class="record-list" id="record-list">
+                <div class="record-item">
+                    <span class="record-label">Insgesamt gesammelte Punktzahl</span>
+                    <span class="record-value" id="total-score">0</span>
+                </div>
+                <div class="record-item">
+                    <span class="record-label">Insgesamt absolvierte Runden</span>
+                    <span class="record-value" id="total-rounds">0</span>
+                </div>
+                <div class="record-item">
+                    <span class="record-label">Durchschnittliche Punktzahl</span>
+                    <span class="record-value" id="average-score">0</span>
+                </div>
+            </div>
+            <a class="button" id="back-to-quiz" href="../index.html">Zurück zum Quiz</a>
+            <button class="button button-primary button-wide" id="reset-records" type="button">Statistik zurücksetzen</button>
+        </section>
     </main>
 </body>
 </html>

@@ -15,6 +15,12 @@ a {
     text-decoration: none;
 }
 
+a#back-to-quiz {
+    background-color: red;
+    color: white;
+    border: 3px solid black;
+}
+
 h1, h2, .brand {
     font-family: 'Playfair Display', Georgia, serif;
 }

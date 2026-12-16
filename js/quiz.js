@@ -148,9 +148,10 @@ document.getElementById('submit-year').addEventListener('click', () => submitAns
 document.getElementById('save-score-form').addEventListener('submit', (event) => {
 	event.preventDefault();
 	if (scoreSaved) return;
-
-	const name = document.getElementById('player-name').value;
-	saveScore(name, totalScore, mode, type);
+	// Update player statistics
+	setTotalAbsolvedGames();
+	setTotalAmountOfPoints(totalScore);
+	setAverageAmountOfPoints();
 	scoreSaved = true;
 	document.getElementById('save-message').textContent = 'Ergebnis gespeichert!';
 	document.getElementById('save-message').hidden = false;
