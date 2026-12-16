@@ -19,7 +19,7 @@ Das Projekt basiert vollständig auf reinem **HTML, CSS und Vanilla JavaScript**
 - Die Werkbilder fehlen derzeit noch. In der Quizansicht ist der Bildbereich als Platzhalter gekennzeichnet und muss später durch die API ergänzt werden.
 
 Team-Mitglieder:
-Alexander Bugar 
-David Truong
-Moritz Walter Gustav Wiedenroth
+Alexander Bugar, 
+David Truong,
+Moritz Walter Gustav Wiedenroth,
 Noah Kühne
