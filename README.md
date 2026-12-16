@@ -11,6 +11,7 @@ Das Projekt basiert vollständig auf reinem **HTML, CSS und Vanilla JavaScript**
 1. Repository klonen oder ZIP herunterladen und entpacken.
 2. Rechtsklick auf `index.html` → "Öffnen mit" → Browser auswählen (z. B. Chrome, Firefox, Edge).
 
+Oder über Github Pages die [Live-Demo ansehen](https://bu-al.github.io/HCI.GroupProject.Group16/sites/index.html)
 ## Prototyp-Umfang
 
 - Alle Seiten sind statisch und nutzen HTML, CSS sowie JavaScript.
