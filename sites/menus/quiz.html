@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiz – Quizéeum</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../css/base.css">
+    <link rel="stylesheet" href="../../css/quiz.css">
+
+    <!-- Scripts -->
+    <script src="../../js/artworks.js" defer></script>
+    <script src="../../js/storage.js" defer></script>
+    <script src="../../js/quiz.js" defer></script>
+</head>
+<body>
+    <header class="sketch-header">
+        <a class="brand brand-image" href="../../index.html" aria-label="Quizéeum Startseite">
+            Quizéeum
+        </a>
+    </header>
+
+    <main class="quiz-page">
+        <a class="back-link" href="../../index.html">← Modus ändern</a>
+
+        <section class="quiz-heading">
+            <div>
+                <p class="mode" id="mode-label">Singleplayer</p>
+                <h1 id="question-title">Welches Jahr schätzt du?</h1>
+            </div>
+            <p class="round-count" id="round-count">Runde 1 von 5</p>
+        </section>
+
+        <section class="progress-section">
+            <div class="progress-track" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="5" ariavaluenow="0">
+                <span id="progress-fill"></span>
+            </div>
+        </section>
+
+        <section class="panel artwork-panel" aria-label="Kunstwerk">
+            <div class="artwork-placeholder" id="artwork-placeholder">
+                <p>Werkbild folgt</p>
+                <small>TO BE IMPLEMENTED: Bilder aus API beziehen </small>
+            </div>
+            <p class="timer" id="timer" hidden></p>
+        </section>
+
+        <section class="panel answer-panel" id="answer-panel" aria-labelledby="answer-heading">
+            <p class="subtext" id="question-kind">Jahreszahl</p>
+            <h2 id="answer-heading">Wann wurde dieses Werk geschaffen?</h2>
+            <div id="year-controls">
+                <div class="year-readout"><span>Deine Schätzung</span><output id="year-output" for="year-slider">1700</output></div>
+                <input id="year-slider" type="range" min="1400" max="2000" value="1700" step="1" aria-label="Geschätztes Entstehungsjahr">
+                <div class="range-labels"><span>1400</span><span>2000</span></div>
+                <button class="button button-primary button-wide" id="submit-year" type="button">Schätzung abgeben</button>
+            </div>
+            <div class="choice-list" id="artist-choices" hidden></div>
+        </section>
+
+        <section class="panel result-panel" id="round-result" aria-live="polite" hidden>
+            <p class="subtext">Auflösung</p>
+            <h2 id="result-title"></h2>
+            <p id="result-detail"></p>
+            <p class="round-points" id="round-points"></p>
+            <button class="button button-primary button-wide" id="next-round" type="button">Nächste Runde →</button>
+        </section>
+
+        <section class="panel result-panel final-panel" id="final-result" hidden aria-live="polite">
+            <p class="subtext">Runde abgeschlossen</p>
+            <p class="final-score" id="final-score"></p>
+            <form id="save-score-form" class="save-score-form">
+                <label for="player-name">Name für die Bestenliste</label>
+                <input id="player-name" name="name" maxlength="20" value="Du" autocomplete="nickname">
+                <button class="button button-primary button-wide" type="submit">Ergebnis speichern</button>
+            </form>
+            <p class="save-message" id="save-message" role="status" hidden></p>
+            <div class="button-row">
+                <a class="button button-secondary" href="../index.html">Neue Runde</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

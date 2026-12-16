@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Spiele ein kurzes Kunstquiz und entdecke spannende Werke.">
+    <title>Quizéeum</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/home.css">
+</head>
+<body>
+<main class="page-shell home-sketch">
+    <header class="sketch-header">
+        <a class="brand brand-image" href="index.html" aria-label="Quizéeum Startseite">
+            Quizéeum
+        </a>
+        <p class="image-description">Fünf Werke, fünf Fragen. Wähle einen Modus oder sieh dir deine bisherigen Ergebnisse an.</p>
+    </header>
+
+    <nav class="sketch-menu" aria-label="Hauptauswahl">
+        <div class="menu-column">
+            <!-- Casual -->
+            <span class="subtext">Spielen</span>
+            <a class="menu-tile tile-play" href="menus/quiz.html?mode=casual&type=year">
+                <strong>Casual</strong>
+                <small>Entspannt ohne Zeitlimit</small>
+            </a>
+
+            <!-- Challenge -->
+            <a class="menu-tile tile-play" href="menus/quiz.html?mode=competitive&type=year">
+                <strong>Challenge</strong>
+                <small>10 Sekunden pro Frage</small>
+            </a>
+        </div>
+
+        <!-- Statistiken -->
+        <div class="menu-column">
+            <span class="subtext">Statistik</span>
+            <a class="menu-tile tile-meta" href="menus/records.html">
+                <strong>Records</strong>
+                <small>Deine Spieler Statistiken</small>
+            </a>
+            <a class="menu-tile tile-meta" href="menus/leaderboard.html">
+                <strong>Leaderboard</strong>
+                <small>Die besten Punktzahlen</small>
+            </a>
+        </div>
+    </nav>
+</main>
+
+<footer class="site-footer">Ein kleiner Prototyp zum Entdecken großer Kunst.</footer>
+</body>
+</html>

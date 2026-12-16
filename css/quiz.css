@@ -1,0 +1,337 @@
+header {
+    display: flex;
+    justify-content: center;
+}
+
+.quiz-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* Zurück-Link */
+.back-link {
+    align-self: flex-start;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #5c5852;
+    text-decoration: none;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.back-link:hover {
+    color: #1e1c1a;
+    transform: translateX(-2px);
+}
+
+/* Kopfbereich: Modus, Fragetitel & Rundenanzeige */
+.quiz-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.quiz-heading .mode {
+    margin: 0 0 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #8c4a27;
+}
+
+.quiz-heading h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.2;
+}
+
+.round-count {
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: #efeae2;
+    border: 1px solid #d8d0c5;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Fortschrittsbalken */
+.progress-section {
+    width: 100%;
+}
+
+.progress-track {
+    width: 100%;
+    height: 8px;
+    background:#e6dfd5;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+#progress-fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: #8c4a27;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+/* Gemeinsame Panel-Basis (falls nicht schon in base.css) */
+.panel {
+    background: #ffffff;
+    border: 1px solid #dfd7cc;
+    border-radius: 14px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 16px rgba(30, 28, 26, 0.05);
+}
+
+.subtext {
+    margin: 0 0 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #6e685f;
+}
+
+/* Kunstwerk-Panel & Placeholder */
+.artwork-panel {
+    position: relative;
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    background: #f6f2ec;
+    overflow: hidden;
+}
+
+/* Falls später ein echtes <img> per JS eingefügt wird */
+.artwork-panel img {
+    max-width: 100%;
+    max-height: 440px;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    object-fit: contain;
+    display: block;
+}
+
+.artwork-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    width: 100%;
+    min-height: 260px;
+    border: 2px dashed #c9bfb2;
+    border-radius: 10px;
+    color: #6e685f;
+}
+
+.artwork-placeholder p {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+    color: #1e1c1a;
+}
+
+.artwork-placeholder small {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+/* Timer-Badge oben rechts im Bildbereich */
+.timer {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    margin: 0;
+    min-width: 3rem;
+    height: 3rem;
+    padding: 0 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    background: rgba(30, 28, 26, 0.85);
+    backdrop-filter: blur(4px);
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.timer[hidden] {
+    display: none;
+}
+
+/* Antwort-Bereich */
+.answer-panel h2 {
+    margin: 0 0 1.25rem;
+    font-size: 1.25rem;
+}
+
+/* Jahreszahl-Slider */
+#year-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.year-readout {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.95rem;
+    color: #5c5852;
+}
+
+.year-readout output {
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #8c4a27;
+}
+
+#year-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    background: var(--surface-alt, #e6dfd5);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+}
+
+#year-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent, #8c4a27);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+    transition: transform 0.12s ease;
+}
+
+#year-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+}
+
+#year-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #8c4a27;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+}
+
+.range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted, #6e685f);
+    margin-bottom: 0.5rem;
+}
+
+/* Multiple-Choice-Auswahl (Künstler-Runden) */
+.choice-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+}
+
+.choice-list[hidden] {
+    display: none;
+}
+
+.choice-list button {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    text-align: left;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #1e1c1a;
+    background: #f6f2ec;
+    border: 1.5px solid #d8d0c5;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.choice-list button:hover:not(:disabled) {
+    border-color: #8c4a27;
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Auflösungs- und Endergebnis-Panels */
+.result-panel[hidden] {
+    display: none;
+}
+
+.result-panel h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.35rem;
+}
+
+#result-detail {
+    margin: 0 0 1rem;
+    line-height: 1.5;
+    color: #4a4640;
+}
+
+.round-points {
+    display: inline-block;
+    margin: 0 0 1.25rem;
+    padding: 0.4rem 0.85rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #8c4a27;
+    background: #f6f2ec;
+    border: 1px solid #d8d0c5;
+    border-radius: 8px;
+}
+
+/* Finales Ergebnis & Speichern */
+.final-panel {
+    text-align: center;
+}
+
+.final-score {
+    margin: 0.5rem 0 1.5rem;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 800;
+    color: #1e1c1a;
+}
+
+.save-score-form {
+    max-width: 360px;
+    margin: 0 auto 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-align: left;
+}
+
+.save-score-form label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}

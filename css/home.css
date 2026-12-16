@@ -1,0 +1,79 @@
+.home-sketch {
+    max-width: 680px;
+    padding-top: 60px;
+}
+
+.sketch-header {
+    text-align: center;
+    margin-bottom: 44px;
+}
+
+
+
+.image-description {
+    max-width: 460px;
+    margin: 18px auto 0;
+    color: #716f69;
+    font-size: 1rem;
+}
+
+.sketch-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.menu-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.menu-tile {
+    display: block;
+    padding: 18px 20px;
+    background-color: #fffefa;
+    border: 1px solid #e7e3da;
+    border-radius: 10px;
+}
+
+.menu-tile strong {
+    display: block;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.3rem;
+    margin-bottom: 4px;
+}
+
+.menu-tile small {
+    display: block;
+    color: #716f69;
+    font-size: 0.88rem;
+}
+
+.tile-play {
+    border-left: 4px solid #4a7c9b;
+}
+
+.tile-play:hover {
+    background-color: #eef4f7;
+    border-color: #4a7c9b;
+}
+
+.tile-meta {
+    border-left: 4px solid #bd4d37;
+}
+
+.tile-meta:hover {
+    background-color: #f8e9e3;
+    border-color: #bd4d37;
+}
+
+@media (max-width: 600px) {
+    .brand-image {
+        font-size: 2.6rem;
+    }
+
+    .sketch-menu {
+        grid-template-columns: 1fr;
+    }
+}
