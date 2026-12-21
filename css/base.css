@@ -4,7 +4,7 @@
 
 body {
     margin: 0;
-    font-family: 'DM Sans', Arial, sans-serif;
+    font-family: Arial, sans-serif;
     color: #23221f;
     background-color: #f7f5f0;
     line-height: 1.5;
@@ -23,7 +23,7 @@ a#back-to-quiz {
 }
 
 h1, h2, .brand {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: Georgia, serif;
 }
 
 .brand {
