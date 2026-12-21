@@ -16,9 +16,10 @@ a {
 }
 
 a#back-to-quiz {
-    background-color: red;
+    background-color: #bd4d37;
+    padding: 0.3rem;
+    border-radius: 0.3rem;
     color: white;
-    border: 3px solid black;
 }
 
 h1, h2, .brand {
