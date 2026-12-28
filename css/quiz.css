@@ -70,7 +70,7 @@ header {
 .progress-track {
     width: 100%;
     height: 8px;
-    background:#e6dfd5;
+    background: #e6dfd5;
     border-radius: 999px;
     overflow: hidden;
 }
@@ -84,7 +84,6 @@ header {
     transition: width 0.35s ease;
 }
 
-/* Gemeinsame Panel-Basis (falls nicht schon in base.css) */
 .panel {
     background: #ffffff;
     border: 1px solid #dfd7cc;
@@ -102,7 +101,6 @@ header {
     color: #6e685f;
 }
 
-/* Kunstwerk-Panel & Placeholder */
 .artwork-panel {
     position: relative;
     padding: 1rem;
@@ -111,18 +109,33 @@ header {
     align-items: center;
     min-height: 300px;
     background: #f6f2ec;
-    overflow: hidden;
+    overflow: visible; /* damit 3D-Perspektive nicht abgeschnitten wird */
 }
 
-/* Falls später ein echtes <img> per JS eingefügt wird */
 .artwork-panel img {
     max-width: 100%;
-    max-height: 440px;
+    max-height: 100%;
     width: auto;
     height: auto;
     border-radius: 8px;
     object-fit: contain;
     display: block;
+}
+
+#artwork-frame {
+    position: relative;
+    height: auto;
+    min-height: 20rem;
+    max-height: 34rem;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--frame-ratio, 4 / 3);
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 1000px;
+    -webkit-perspective: 1000px;
 }
 
 .artwork-placeholder {
@@ -139,22 +152,12 @@ header {
     color: #6e685f;
 }
 
-.artwork-placeholder p {
-    margin: 0 0 0.25rem;
-    font-weight: 600;
-    color: #1e1c1a;
-}
-
-.artwork-placeholder small {
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
 /* Timer-Badge oben rechts im Bildbereich */
 .timer {
     position: absolute;
     top: 1.5rem;
     right: 1.5rem;
+    z-index: 5;
     margin: 0;
     min-width: 3rem;
     height: 3rem;
@@ -322,6 +325,26 @@ header {
     color: #1e1c1a;
 }
 
+.final-carousel-count {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.75rem;
+    color: #ffffff;
+    background: rgba(30, 28, 26, 0.85);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.final-carousel-count[hidden] {
+    display: none;
+}
+
 .save-score-form {
     max-width: 360px;
     margin: 0 auto 1.25rem;
@@ -334,4 +357,161 @@ header {
 .save-score-form label {
     font-size: 0.9rem;
     font-weight: 600;
+}
+
+.loader {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #f6f2ec;
+}
+
+.loader[hidden] {
+    display: none !important;
+}
+
+.loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+}
+
+.loader-track {
+    width: clamp(240px, 60vw, 400px);
+    height: 10px;
+    background: #e6dfd5;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.loader-progress {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #8c4a27;
+    border-radius: 999px;
+    animation: loader-pulse 1.2s ease-in-out infinite;
+}
+
+.loader-text {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #8c4a27;
+}
+
+.flip-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.card-front,
+.card-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 8px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.card-front img {
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+}
+
+.card-front img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 0;
+    display: block;
+}
+
+.card-front {
+    transform: rotateY(0deg);
+    background: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card-back {
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    color: #4a4640;
+    font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+    line-height: 1.35;
+    background: #f6f2ec;
+    border: 1px solid #d8d0c5;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.card-back img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+}
+
+.card-back-content {
+    position: absolute;
+    inset: 24% 19%;
+    background: lightgray;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+}
+
+.card-back-content h2,
+.card-back-content p {
+    margin: 0.25rem 0;
+}
+
+.card-back-content h2 {
+    font-size: clamp(1rem, 2vw, 1.5rem);
+}
+
+.card-back-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.flip-card.flipped {
+    transform: rotateY(180deg);
+}
+
+@keyframes loader-pulse {
+    0% { transform: translateX(-100%); width: 30%; }
+    50% { transform: translateX(100%); width: 70%; }
+    100% { transform: translateX(-100%); width: 30%; }
 }

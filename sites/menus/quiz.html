@@ -22,6 +22,14 @@
     </header>
 
     <main class="quiz-page">
+        <section class="loader" id="quiz-loader">
+            <div class="loader-content">
+                <div class="loader-track">
+                    <div class="loader-progress" id="loader-progress"></div>
+                </div>
+                <p class="loader-text">Kunstwerke werden geladen…</p>
+            </div>
+        </section>
         <a class="back-link" href="../index.html">← Modus ändern</a>
 
 
@@ -40,9 +48,22 @@
         </section>
 
         <section class="panel artwork-panel" aria-label="Kunstwerk">
-            <div class="artwork-placeholder" id="artwork-placeholder">
-                <p>Werkbild folgt</p>
-                <small>TO BE IMPLEMENTED: Bilder aus API beziehen </small>
+            <div class="artwork-frame" id="artwork-frame">
+                <div class="flip-card">
+                    <div class="card-front">
+                        <img id="artwork-image" src="" alt="Gemälde">
+                    </div>
+                    <div class="card-back">
+                        <img id="backplate-image" src="../../assets/frame.jpg" alt="" aria-hidden="true">
+                        <div class="card-back-content">
+                            <p class="card-back-label">Kunstwerk</p>
+                            <h2 id="back-artwork-title"></h2>
+                            <p><strong>Künstler:</strong> <span id="back-artist"></span></p>
+                            <p><strong>Entstehungsjahr:</strong> <span id="back-year"></span></p>
+                        </div>
+                    </div>
+                </div>
+                <span class="final-carousel-count" id="final-carousel-count" hidden></span>
             </div>
             <p class="timer" id="timer" hidden></p>
         </section>

@@ -3,7 +3,8 @@ const QUESTION_SECONDS = 10;
 const params = new URLSearchParams(window.location.search);
 const mode = params.get('mode') === 'competitive' ? 'competitive' : 'casual';
 const type = params.get('type') === 'artist' ? 'artist' : 'year';
-const quizArtworks = [...artworks].sort(() => Math.random() - 0.5).slice(0, ROUND_COUNT);
+
+let quizArtworks = [];
 
 let currentRound = 0;
 let totalScore = 0;
@@ -12,12 +13,17 @@ let timerInterval;
 let answered = false;
 let scoreSaved = false;
 
+const loader = document.getElementById('quiz-loader');
 const modeLabel = document.getElementById('mode-label');
 const questionTitle = document.getElementById('question-title');
 const roundCount = document.getElementById('round-count');
+const artworkImage = document.getElementById('artwork-image');
+const flipCard = document.querySelector('#artwork-frame .flip-card');
+const backArtworkTitle = document.getElementById('back-artwork-title');
+const backArtist = document.getElementById('back-artist');
+const backYear = document.getElementById('back-year');
 const progress = document.querySelector('.progress-track');
 const progressFill = document.getElementById('progress-fill');
-const placeholder = document.getElementById('artwork-placeholder');
 const timer = document.getElementById('timer');
 const answerPanel = document.getElementById('answer-panel');
 const yearControls = document.getElementById('year-controls');
@@ -26,6 +32,9 @@ const yearOutput = document.getElementById('year-output');
 const artistChoices = document.getElementById('artist-choices');
 const resultPanel = document.getElementById('round-result');
 const finalPanel = document.getElementById('final-result');
+const finalCarouselCount = document.getElementById('final-carousel-count');
+
+let finalArtworkIndex = 0;
 
 modeLabel.textContent = mode === 'competitive' ? 'Wettkampf - Singleplayer' : 'Casual - Singleplayer';
 questionTitle.textContent = type === 'artist' ? 'Wer hat dieses Werk geschaffen?' : 'Welches Jahr schätzt du?';
@@ -35,6 +44,25 @@ artistChoices.hidden = type !== 'artist';
 
 const stopTimer = () => {
 	window.clearInterval(timerInterval);
+};
+
+const showFinalArtwork = () => {
+	const artwork = quizArtworks[finalArtworkIndex];
+	artworkImage.src = artwork.image;
+	artworkImage.alt = artwork.title;
+	finalCarouselCount.textContent = `${finalArtworkIndex + 1} von ${quizArtworks.length}`;
+};
+
+const startFinalCarousel = () => {
+	finalArtworkIndex = 0;
+	showFinalArtwork();
+	finalCarouselCount.hidden = false;
+	if (quizArtworks.length < 2) return;
+
+	window.setInterval(() => {
+		finalArtworkIndex = (finalArtworkIndex + 1) % quizArtworks.length;
+		showFinalArtwork();
+	}, 4000);
 };
 
 const startTimer = () => {
@@ -53,7 +81,7 @@ const startTimer = () => {
 };
 
 const createArtistChoices = (correctArtist) => {
-	const otherArtists = artworks
+	const otherArtists = quizArtworks
 		.map((artwork) => artwork.artist)
 		.filter((artist) => artist !== correctArtist)
 		.sort(() => Math.random() - 0.5)
@@ -64,10 +92,13 @@ const createArtistChoices = (correctArtist) => {
 const showQuestion = ()=>  {
 	answered = false;
 	const artwork = quizArtworks[currentRound];
+	artworkImage.src = artwork.image;
+	backArtworkTitle.textContent = artwork.title;
+	backArtist.textContent = artwork.artist;
+	backYear.textContent = artwork.year ?? 'Jahr unbekannt';
 	roundCount.textContent = `Runde ${currentRound + 1} von ${ROUND_COUNT}`;
 	progress.setAttribute('aria-valuenow', currentRound);
 	progressFill.style.width = `${(currentRound / ROUND_COUNT) * 100}%`;
-	placeholder.setAttribute('aria-label', `Platzhalter für das Werk aus Runde ${currentRound + 1}`);
 	resultPanel.hidden = true;
 	answerPanel.hidden = false;
 
@@ -87,7 +118,7 @@ const showQuestion = ()=>  {
 		});
 	}
 	startTimer();
-}
+};
 
 const submitAnswer = (answer) => {
 	if (answered) return;
@@ -110,6 +141,7 @@ const submitAnswer = (answer) => {
 		response = isCorrect ? 'Richtig erkannt!' : `Gesucht war ${artwork.artist}.`;
 	}
 
+	flipCard.classList.add('flipped');
 	const timeBonus = mode === 'competitive' && answer !== null ? secondsLeft : 0;
 	const earnedPoints = basePoints + timeBonus;
 	totalScore += earnedPoints;
@@ -117,23 +149,25 @@ const submitAnswer = (answer) => {
 	document.getElementById('result-title').textContent = artwork.title;
 	document.getElementById('result-detail').textContent = `${response} · ${artwork.artist}, ${artwork.year}`;
 	document.getElementById('round-points').textContent = `+${earnedPoints} Punkte${timeBonus ? ` (inkl. ${timeBonus} Zeitbonus)` : ''}`;
-	document.getElementById('next-round').textContent = currentRound === ROUND_COUNT - 1 ? 'Ergebnis ansehen →' : 'Nächste Runde →';
 	answerPanel.hidden = true;
 	resultPanel.hidden = false;
 	progress.setAttribute('aria-valuenow', currentRound + 1);
 	progressFill.style.width = `${((currentRound + 1) / ROUND_COUNT) * 100}%`;
-}
+};
 
 document.getElementById('next-round').addEventListener('click', () => {
+	flipCard.classList.remove('flipped');
 	currentRound += 1;
 	if (currentRound >= quizArtworks.length) {
 		stopTimer();
 		resultPanel.hidden = true;
 		finalPanel.hidden = false;
 		document.getElementById('final-score').textContent = `${totalScore} Punkte`;
+		startFinalCarousel();
 		document.querySelector('.quiz-heading').hidden = true;
+		document.querySelector('.artwork-panel').setAttribute('aria-label', 'Bilder der Quizrunde');
+		timer.hidden = true;
 		progress.hidden = true;
-		placeholder.closest('.artwork-panel').hidden = true;
 		return;
 	}
 	showQuestion();
@@ -158,4 +192,18 @@ document.getElementById('save-score-form').addEventListener('submit', (event) =>
 	document.querySelector('#save-score-form button').disabled = true;
 });
 
-showQuestion();
+const init = async () => {
+	try {
+		loader.hidden = false;
+		quizArtworks = await getRandomPaintings(ROUND_COUNT);
+		loader.hidden = true;
+		showQuestion();
+	} catch (error) {
+		console.error('Fehler beim Laden der Gemälde:', error);
+		loader.hidden = true;
+		questionTitle.textContent = 'Fehler beim Laden der Gemälde.';
+		answerPanel.hidden = true;
+	}
+};
+
+init();
