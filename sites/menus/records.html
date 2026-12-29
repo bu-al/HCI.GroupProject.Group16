@@ -7,19 +7,19 @@
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="../../css/base.css">
-    <link rel="stylesheet" href="../../css/records.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/sites/records.css">
 
     <!-- Scripts -->
     <script src="../../js/records.js" defer></script>
 </head>
-<header class="sketch-header">
-    <a class="brand brand-image" href="../index.html" aria-label="Quizéeum Startseite">
-        Quizéeum
-    </a>
-</header>
-
 <body>
     <main class="page-shell list-page">
+        <header class="sketch-header">
+            <a class="brand brand-image" href="../index.html" aria-label="Quizéeum Startseite">
+                Quizéeum
+            </a>
+        </header>
         <!-- Record Statistiken-->
         <section class="panel record-panel" aria-label="Statistik">
             <h1>Deine Statistik</h1>
@@ -39,8 +39,7 @@
                     <span class="record-value" id="average-score">0</span>
                 </div>
             </div>
-            <a class="button" id="back-to-quiz" href="../index.html">Zurück zum Quiz</a>
-            <button class="button button-primary button-wide" id="reset-records" type="button">Statistik zurücksetzen</button>
+            <a class="button button-primary" id="back-to-quiz" href="../index.html">Zurück zum Quiz</a>
         </section>
     </main>
 </body>

@@ -173,6 +173,12 @@ document.getElementById('next-round').addEventListener('click', () => {
 		resultPanel.hidden = true;
 		finalPanel.hidden = false;
 		document.getElementById('final-score').textContent = `${totalScore} Punkte`;
+		const form = document.getElementById('save-score-form');
+		if (form) {
+			setTotalAbsolvedGames();
+			setTotalAmountOfPoints(totalScore);
+			setAverageAmountOfPoints();
+		}
 		startFinalCarousel();
 		document.querySelector('.quiz-heading').hidden = true;
 		document.querySelector('.artwork-panel').setAttribute('aria-label', 'Bilder der Quizrunde');
@@ -189,14 +195,29 @@ yearSlider.addEventListener('input', () => {
 });
 document.getElementById('submit-year').addEventListener('click', () => submitAnswer(Number(yearSlider.value)));
 
+
+document.addEventListener('DOMContentLoaded', () => {
+	const form = document.getElementById('save-score-form');
+	if (form) {
+		form.classList.toggle('hidden', mode !== 'competitive');
+	}
+});
+
 document.getElementById('save-score-form').addEventListener('submit', (event) => {
 	event.preventDefault();
 	if (scoreSaved) return;
-	// Update player statistics
-	setTotalAbsolvedGames();
-	setTotalAmountOfPoints(totalScore);
-	setAverageAmountOfPoints();
 	scoreSaved = true;
+
+	const nameInput = document.getElementById('player-name');
+	const name = nameInput ? (nameInput.value.trim() || 'Du') : 'Du';
+
+	saveLeaderboardEntry({
+		name,
+		score: totalScore,
+		type,
+		date: new Date().toISOString()
+	});
+
 	document.getElementById('save-message').textContent = 'Ergebnis gespeichert!';
 	document.getElementById('save-message').hidden = false;
 	document.querySelector('#save-score-form button').disabled = true;

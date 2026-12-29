@@ -7,19 +7,37 @@
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="../../css/base.css">
-    <link  rel="stylesheet" href="../../css/leaderboard.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/sites/leaderboard.css">
 
-    <!-- Stylesheets -->
+    <!-- Scripts -->
     <script src="../../js/leaderboard.js" defer></script>
 </head>
-<header class="sketch-header">
-    <a class="brand brand-image" href="../../index.html" aria-label="Quizéeum Startseite">
-        Quizéeum
-    </a>
-</header>
 <body>
     <main class="page-shell list-page">
-        <!-- Leaderboard Statistiken-->
+        <header class="sketch-header">
+            <a class="brand brand-image" href="../../index.html" aria-label="Quizéeum Startseite">
+                Quizéeum
+            </a>
+        </header>
+        <h1>Bestenliste</h1>
+        <p class="subtext">Die höchsten Punktzahlen im Quiz.</p>
+
+        <nav class="leaderboard-filter" aria-label="Quiz-Typ filtern">
+            <a href="leaderboard.html" class="filter-button">Alle</a>
+            <a href="leaderboard.html?type=year" class="filter-button">Jahr</a>
+            <a href="leaderboard.html?type=artist" class="filter-button">Künstler</a>
+        </nav>
+
+        <section class="leaderboard-panel" aria-label="Bestenliste">
+            <div id="leaderboard-empty" hidden>
+                <p>Noch keine Einträge in der Bestenliste.</p>
+                <p>Spiele eine Runde und speichere dein Ergebnis, um hier zu erscheinen.</p>
+            </div>
+            <div id="leaderboard-list"></div>
+        </section>
+
+        <a class="button button-primary" href="../../sites/index.html">Zurück zur Startseite</a>
     </main>
 </body>
 </html>

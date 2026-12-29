@@ -7,11 +7,13 @@
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="../../css/base.css">
-    <link rel="stylesheet" href="../../css/quiz.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/sites/quiz.css">
 
     <!-- Scripts -->
     <script src="../../js/artworks.js" defer></script>
     <script src="../../js/records.js" defer></script>
+    <script src="../../js/leaderboard.js" defer></script>
     <script src="../../js/quiz.js" defer></script>
 </head>
 <body>
@@ -92,7 +94,7 @@
         <section class="panel result-panel final-panel" id="final-result" hidden aria-live="polite">
             <p class="subtext">Runde abgeschlossen</p>
             <p class="final-score" id="final-score"></p>
-            <form id="save-score-form" class="save-score-form">
+            <form id="save-score-form" class="save-score-form hidden">
                 <label for="player-name">Name für die Bestenliste</label>
                 <input id="player-name" name="name" maxlength="20" value="Du" autocomplete="nickname">
                 <button class="button button-primary button-wide" type="submit">Ergebnis speichern</button>
