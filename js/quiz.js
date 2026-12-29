@@ -14,6 +14,8 @@ let answered = false;
 let scoreSaved = false;
 
 const loader = document.getElementById('quiz-loader');
+const loaderText = document.getElementById('loader-text');
+const apiStatus = document.getElementById('api-status');
 const modeLabel = document.getElementById('mode-label');
 const questionTitle = document.getElementById('question-title');
 const roundCount = document.getElementById('round-count');
@@ -35,6 +37,14 @@ const finalPanel = document.getElementById('final-result');
 const finalCarouselCount = document.getElementById('final-carousel-count');
 
 let finalArtworkIndex = 0;
+
+const setApiStatus = (message) => {
+	apiStatus.textContent = message;
+	apiStatus.hidden = !message;
+	loaderText.textContent = !loader.hidden && message
+		? message
+		: 'Kunstwerke werden geladen…';
+};
 
 modeLabel.textContent = mode === 'competitive' ? 'Wettkampf - Singleplayer' : 'Casual - Singleplayer';
 questionTitle.textContent = type === 'artist' ? 'Wer hat dieses Werk geschaffen?' : 'Welches Jahr schätzt du?';
@@ -62,7 +72,7 @@ const startFinalCarousel = () => {
 	window.setInterval(() => {
 		finalArtworkIndex = (finalArtworkIndex + 1) % quizArtworks.length;
 		showFinalArtwork();
-	}, 4000);
+	}, 2500);
 };
 
 const startTimer = () => {
@@ -193,16 +203,31 @@ document.getElementById('save-score-form').addEventListener('submit', (event) =>
 });
 
 const init = async () => {
+	loader.hidden = true;
 	try {
-		loader.hidden = false;
-		quizArtworks = await getRandomPaintings(ROUND_COUNT);
-		loader.hidden = true;
+		quizArtworks = await getRandomPaintings(ROUND_COUNT, {
+			onCacheRefill: () => {
+				loader.hidden = false;
+			},
+			onRateLimit: () => {
+				setApiStatus('Die Kunst-API ist gerade im Rate-Limit. Wir warten und versuchen es erneut…');
+			},
+			onNetworkRetry: (attempt, maxRetries, delayMs) => {
+				setApiStatus(
+					`Kunst-API-Anfrage fehlgeschlagen. Möglicher Netzwerk-/CORS-Fehler. ` +
+					`Neuer Versuch ${attempt} von ${maxRetries} in ${Math.ceil(delayMs / 1000)} Sek…`
+				);
+			},
+			onStatus: setApiStatus
+		});
 		showQuestion();
 	} catch (error) {
 		console.error('Fehler beim Laden der Gemälde:', error);
-		loader.hidden = true;
+		setApiStatus(error instanceof Error ? error.message : String(error));
 		questionTitle.textContent = 'Fehler beim Laden der Gemälde.';
 		answerPanel.hidden = true;
+	} finally {
+		loader.hidden = true;
 	}
 };
 
