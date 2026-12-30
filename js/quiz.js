@@ -5,6 +5,7 @@ const mode = params.get('mode') === 'competitive' ? 'competitive' : 'casual';
 const type = params.get('type') === 'artist' ? 'artist' : 'year';
 
 let quizArtworks = [];
+let artistDistractorPool = [];
 
 let currentRound = 0;
 let totalScore = 0;
@@ -14,7 +15,6 @@ let answered = false;
 let scoreSaved = false;
 
 const loader = document.getElementById('quiz-loader');
-const loaderText = document.getElementById('loader-text');
 const apiStatus = document.getElementById('api-status');
 const modeLabel = document.getElementById('mode-label');
 const questionTitle = document.getElementById('question-title');
@@ -43,9 +43,6 @@ let finalArtworkIndex = 0;
 const setApiStatus = (message) => {
 	apiStatus.textContent = message;
 	apiStatus.hidden = !message;
-	loaderText.textContent = !loader.hidden && message
-		? message
-		: 'Kunstwerke werden geladen…';
 };
 
 modeLabel.textContent = mode === 'competitive' ? 'Wettkampf - Singleplayer' : 'Casual - Singleplayer';
@@ -96,13 +93,36 @@ const startTimer = () => {
 	}, 1000);
 };
 
+const shuffleArtists = (artists) => {
+	const shuffled = [...artists];
+	for (let index = shuffled.length - 1; index > 0; index -= 1) {
+		const randomIndex = Math.floor(Math.random() * (index + 1));
+		[shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+	}
+	return shuffled;
+};
+
 const createArtistChoices = (correctArtist) => {
-	const otherArtists = quizArtworks
-		.map((artwork) => artwork.artist)
-		.filter((artist) => artist !== correctArtist)
-		.sort(() => Math.random() - 0.5)
-		.slice(0, 3);
-	return [correctArtist, ...otherArtists].sort(() => Math.random() - 0.5);
+	const correctKey = correctArtist.trim().toLowerCase();
+	const selectedKeys = new Set([correctKey]);
+	const wrongArtists = [];
+
+	const addWrongArtists = (candidates) => {
+		for (const artist of shuffleArtists(candidates)) {
+			const normalizedArtist = artist.trim().toLowerCase();
+			if (selectedKeys.has(normalizedArtist)) continue;
+			selectedKeys.add(normalizedArtist);
+			wrongArtists.push(artist);
+			if (wrongArtists.length === 3) return;
+		}
+	};
+
+	addWrongArtists(artistDistractorPool);
+	if (wrongArtists.length < 3) {
+		addWrongArtists(quizArtworks.map((artwork) => artwork.artist));
+	}
+
+	return shuffleArtists([correctArtist, ...wrongArtists]);
 };
 
 const showQuestion = ()=>  {
@@ -234,28 +254,18 @@ document.getElementById('save-score-form').addEventListener('submit', (event) =>
 });
 
 const init = async () => {
-	loader.hidden = true;
 	try {
-		quizArtworks = await getRandomPaintings(ROUND_COUNT, {
-			onCacheRefill: () => {
-				loader.hidden = false;
-			},
-			onRateLimit: () => {
-				setApiStatus('Die Kunst-API ist gerade im Rate-Limit. Wir warten und versuchen es erneut…');
-			},
-			onNetworkRetry: (attempt, maxRetries, delayMs) => {
-				setApiStatus(
-					`Kunst-API-Anfrage fehlgeschlagen. Möglicher Netzwerk-/CORS-Fehler. ` +
-					`Neuer Versuch ${attempt} von ${maxRetries} in ${Math.ceil(delayMs / 1000)} Sek…`
-				);
-			},
-			onStatus: setApiStatus
-		});
+		quizArtworks = await getRandomPaintings(ROUND_COUNT);
+		if (type === 'artist') {
+			artistDistractorPool = await getCachedArtistNames(
+				quizArtworks.map((artwork) => artwork.artist)
+			);
+		}
 		showQuestion();
 	} catch (error) {
-		console.error('Fehler beim Laden der Gemälde:', error);
+		console.error('Fehler beim Laden der Kunstwerke:', error);
 		setApiStatus(error instanceof Error ? error.message : String(error));
-		questionTitle.textContent = 'Fehler beim Laden der Gemälde.';
+		questionTitle.textContent = 'Fehler beim Laden der Kunstwerke.';
 		answerPanel.hidden = true;
 	} finally {
 		loader.hidden = true;

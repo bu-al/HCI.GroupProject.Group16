@@ -1,17 +1,24 @@
 // Metropolitan Museum of Art Collection API
 const BASE_URL = "https://collectionapi.metmuseum.org/public/collection/v1";
-const BATCH_SIZE = 75;
-const PARALLEL_SIZE = 2;
+const BATCH_SIZE = 25;
+const PARALLEL_SIZE = 5;
 const MAX_RATE_LIMIT_RETRIES = 5;
+const MAX_FORBIDDEN_RETRIES = 1;
+const FORBIDDEN_RETRY_DELAY_MS = 60000;
+const FORBIDDEN_REFILL_DELAY_MS = 300000;
 const MAX_NETWORK_RETRIES = 2;
 const NETWORK_RETRY_BASE_MS = 1000;
 const MAX_ARTWORK_WAIT_MS = 60000;
 const MAX_ARTWORK_WAIT_SECONDS = MAX_ARTWORK_WAIT_MS / 1000;
+const MAX_ARTIST_POOL_WAIT_MS = 10000;
 const REFILL_RETRY_DELAY_MS = 5000;
-const LOW_WATER_MARK = 10;
+const CACHE_HIGH_WATER_MARK = 100;
+const CACHE_LOW_WATER_MARK = 50;
+const INTER_BATCH_DELAY_MS = 2000;
 const MAX_SEARCH_WINDOW = 10000;
 const START_YEAR = 1400;
 const END_YEAR = 2000;
+const MEDIA_TYPES = ["Paintings", "Sculpture"];
 
 let rateLimitRetryAt = 0;
 let backgroundRefillPromise;
@@ -23,18 +30,25 @@ class RateLimitError extends Error {
     }
 }
 
+class ArtworkForbiddenError extends Error {
+    constructor() {
+        super("Die Kunst-API verweigert nach mehreren Versuchen weiterhin den Zugriff (403).");
+        this.name = "ArtworkForbiddenError";
+    }
+}
+
+class ArtworkHttpError extends Error {
+    constructor(status) {
+        super(`Die Kunst-API lieferte den HTTP-Status ${status}.`);
+        this.name = "ArtworkHttpError";
+    }
+}
+
 class ArtworkNetworkError extends Error {
     constructor(cause) {
         super("Die Kunst-API ist nicht erreichbar. Möglich sind ein Netzwerk-Fehler");
         this.name = "ArtworkNetworkError";
         this.cause = cause;
-    }
-}
-
-class ArtworkWaitTimeoutError extends Error {
-    constructor() {
-        super("Die Wartezeit auf die Kunst-API ist abgelaufen.");
-        this.name = "ArtworkWaitTimeoutError";
     }
 }
 
@@ -51,53 +65,44 @@ const getRetryDelay = (response, attempt) => {
     return Math.min(30000, 1000 * (2 ** attempt));
 };
 
-const waitForRateLimit = async (deadline) => {
+const waitForRateLimit = async () => {
     while (Date.now() < rateLimitRetryAt) {
         const remainingRateLimitWait = rateLimitRetryAt - Date.now();
-        const remainingDeadline = deadline === undefined
-            ? remainingRateLimitWait
-            : deadline - Date.now();
-        if (remainingDeadline <= 0) throw new ArtworkWaitTimeoutError();
-        await delay(Math.min(remainingRateLimitWait, remainingDeadline));
-    }
-
-    if (deadline !== undefined && Date.now() >= deadline) throw new ArtworkWaitTimeoutError();
-};
-
-const fetchBeforeDeadline = async (url, deadline) => {
-    if (deadline === undefined) return await fetch(url);
-    if (Date.now() >= deadline) throw new ArtworkWaitTimeoutError();
-
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), deadline - Date.now());
-    try {
-        const response = await fetch(url, { signal: controller.signal });
-        if (Date.now() >= deadline) throw new ArtworkWaitTimeoutError();
-        return response;
-    } catch (error) {
-        if (Date.now() >= deadline) throw new ArtworkWaitTimeoutError();
-        throw error;
-    } finally {
-        window.clearTimeout(timeoutId);
+        await delay(remainingRateLimitWait);
     }
 };
 
-const fetchWithRateLimitRetry = async (url, onRateLimit, onNetworkRetry, deadline) => {
+const fetchWithRateLimitRetry = async (url) => {
     let rateLimitRetries = 0;
+    let forbiddenRetries = 0;
     let networkRetries = 0;
 
     while (true) {
-        await waitForRateLimit(deadline);
+        await waitForRateLimit();
         let response;
         try {
-            response = await fetchBeforeDeadline(url, deadline);
+            response = await fetch(url);
         } catch (error) {
-            if (error instanceof ArtworkWaitTimeoutError) throw error;
             if (networkRetries >= MAX_NETWORK_RETRIES) throw new ArtworkNetworkError(error);
             const retryDelay = NETWORK_RETRY_BASE_MS * (2 ** networkRetries);
-            onNetworkRetry?.(networkRetries + 1, MAX_NETWORK_RETRIES, retryDelay);
-            await delay(deadline === undefined ? retryDelay : Math.min(retryDelay, deadline - Date.now()));
+            await delay(retryDelay);
             networkRetries += 1;
+            continue;
+        }
+
+        if (response.status === 403) {
+            if (forbiddenRetries >= MAX_FORBIDDEN_RETRIES) throw new ArtworkForbiddenError();
+            const retryDelay = Math.max(
+                FORBIDDEN_RETRY_DELAY_MS,
+                getRetryDelay(response, forbiddenRetries)
+            );
+            rateLimitRetryAt = Math.max(
+                rateLimitRetryAt,
+                Date.now() + retryDelay
+            );
+            forbiddenRetries += 1;
+            await waitForRateLimit();
+            await delay(Math.random() * 300);
             continue;
         }
 
@@ -108,38 +113,43 @@ const fetchWithRateLimitRetry = async (url, onRateLimit, onNetworkRetry, deadlin
             rateLimitRetryAt,
             Date.now() + getRetryDelay(response, rateLimitRetries)
         );
-        onRateLimit?.();
         rateLimitRetries += 1;
-        await waitForRateLimit(deadline);
+        await waitForRateLimit();
         await delay(Math.random() * 300);
     }
 };
 
-const parseYear = (dateString) => {
-    if (!dateString) return null;
-    const match = String(dateString).match(/\b\d{4}\b/);
-    return match ? parseInt(match[0], 10) : null;
+const parseYear = (dateString, beginDate, endDate) => {
+    const completedYear = Number(endDate);
+    if (Number.isInteger(completedYear) && completedYear !== 0) return completedYear;
+
+    const match = String(dateString ?? "").match(/\b\d{4}\b/);
+    if (match) return parseInt(match[0], 10);
+
+    const startedYear = Number(beginDate);
+    if (Number.isInteger(startedYear) && startedYear !== 0) return startedYear;
+
+    return null;
 };
 
 const mapArtwork = (item) => ({
     id: item.objectID,
-    title: item.title ?? "Unbekannter Titel",
-    artist: item.artistDisplayName ?? "Unbekannt",
-    year: parseYear(item.objectDate),
+    title: typeof item.title === "string" && item.title.trim()
+        ? item.title.trim()
+        : "Unbekannter Titel",
+    artist: getArtistName(item),
+    year: parseYear(item.objectDate, item.objectBeginDate, item.objectEndDate),
     image: item.primaryImage || item.primaryImageSmall || "https://via.placeholder.com/300x300?text=Kein+Bild",
 });
 
-const getArtworkById = async (id, onRateLimit, onNetworkRetry, deadline) => {
+const getArtworkById = async (id) => {
     const response = await fetchWithRateLimitRetry(
-        `${BASE_URL}/objects/${id}`,
-        onRateLimit,
-        onNetworkRetry,
-        deadline
+        `${BASE_URL}/objects/${id}`
     );
 
     if (!response.ok) {
-        console.warn(`Objekt ${id} konnte nicht geladen werden: ${response.status}`);
-        return null;
+        if (response.status === 404) return null;
+        throw new ArtworkHttpError(response.status);
     }
 
     return await response.json();
@@ -180,29 +190,32 @@ const openArtworkDatabase = () => {
     return artworkDatabasePromise;
 };
 
-const hasValidYear = (item) => {
-    const begin = Number(item?.objectBeginDate);
-    const end = Number(item?.objectEndDate);
+const hasUsableArtist = (artist) => {
+    if (typeof artist !== "string") return false;
+    const normalizedArtist = artist.trim().toLowerCase();
+    return normalizedArtist !== "" && normalizedArtist !== "unbekannt";
+};
 
-    const hasNumericYear =
-        (Number.isFinite(begin) && begin !== 0) ||
-        (Number.isFinite(end) && end !== 0);
+const getArtistName = (item) => {
+    const displayName = typeof item?.artistDisplayName === "string"
+        ? item.artistDisplayName.trim()
+        : "";
+    if (hasUsableArtist(displayName)) return displayName;
 
-    const dateText =
-        typeof item?.objectDate === "string"
-            ? item.objectDate.trim()
-            : "";
-
-    const hasTextYear =
-        dateText.length > 0 &&
-        !/unknown|undated|n\.d\./i.test(dateText);
-
-    return hasNumericYear || hasTextYear;
+    const constituentArtists = Array.isArray(item?.constituents)
+        ? item.constituents
+            .filter((constituent) => constituent?.role === "Artist" && typeof constituent.name === "string")
+            .map((constituent) => constituent.name.trim())
+            .filter(hasUsableArtist)
+        : [];
+    return constituentArtists.join(", ");
 };
 
 const isValidArtwork = (item, seenIds) => {
     if (!item || (!item.primaryImage && !item.primaryImageSmall)) return false;
-    if (!hasValidYear(item)) return false;
+    if (!Number.isInteger(Number(item.objectID)) || Number(item.objectID) <= 0) return false;
+    if (!hasUsableArtist(getArtistName(item))) return false;
+    if (parseYear(item.objectDate, item.objectBeginDate, item.objectEndDate) === null) return false;
     return !seenIds.has(item.objectID);
 };
 
@@ -215,19 +228,88 @@ const shuffle = (items) => {
     return shuffled;
 };
 
-const getCachedNextOffset = async (database) => new Promise((resolve, reject) => {
-    const transaction = database.transaction(CACHE_STATE_STORE, "readonly");
-    const request = transaction.objectStore(CACHE_STATE_STORE).get("nextOffset");
-    request.onsuccess = () => resolve(request.result?.value);
-    request.onerror = () => reject(request.error ?? new Error("Cache-Position konnte nicht gelesen werden."));
+const getCachedArtworkCount = async (database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(ARTWORK_STORE, "readonly");
+    const request = transaction.objectStore(ARTWORK_STORE).count();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Cache-Größe konnte nicht gelesen werden."));
     transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB-Lesevorgang wurde abgebrochen."));
 });
 
-const saveArtworkBatch = async (database, artworks, nextOffset) => new Promise((resolve, reject) => {
-    const transaction = database.transaction([ARTWORK_STORE, CACHE_STATE_STORE], "readwrite");
+const getCachedRetryPage = async (database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readonly");
+    const request = transaction.objectStore(CACHE_STATE_STORE).get("retryPage");
+    request.onsuccess = () => resolve(request.result?.value);
+    request.onerror = () => reject(request.error ?? new Error("Wiederholungs-Position konnte nicht gelesen werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB-Lesevorgang wurde abgebrochen."));
+});
+
+const setCachedRetryPage = async (database, page) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readwrite");
+    const store = transaction.objectStore(CACHE_STATE_STORE);
+    if (page) {
+        store.put({ key: "retryPage", value: page });
+    } else {
+        store.delete("retryPage");
+    }
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error ?? new Error("Wiederholungs-Position konnte nicht gespeichert werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Speichern der Wiederholungs-Position wurde abgebrochen."));
+});
+
+const getCachedNextMedium = async (database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readonly");
+    const request = transaction.objectStore(CACHE_STATE_STORE).get("nextMedium");
+    request.onsuccess = () => resolve(request.result?.value);
+    request.onerror = () => reject(request.error ?? new Error("Medium-Auswahl konnte nicht gelesen werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB-Lesevorgang wurde abgebrochen."));
+});
+
+const setCachedNextMedium = async (database, medium) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readwrite");
+    transaction.objectStore(CACHE_STATE_STORE).put({ key: "nextMedium", value: medium });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error ?? new Error("Medium-Auswahl konnte nicht gespeichert werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Speichern der Medium-Auswahl wurde abgebrochen."));
+});
+
+const hasReachedCacheHighWaterMark = async (database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readonly");
+    const request = transaction.objectStore(CACHE_STATE_STORE).get("highWaterReached");
+    request.onsuccess = () => resolve(request.result?.value === true);
+    request.onerror = () => reject(request.error ?? new Error("Cache-Status konnte nicht gelesen werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB-Lesevorgang wurde abgebrochen."));
+});
+
+const setCacheHighWaterMarkReached = async (database, reached) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(CACHE_STATE_STORE, "readwrite");
+    const store = transaction.objectStore(CACHE_STATE_STORE);
+    if (reached) {
+        store.put({ key: "highWaterReached", value: true });
+    } else {
+        store.delete("highWaterReached");
+    }
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error ?? new Error("Cache-Status konnte nicht gespeichert werden."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Speichern des Cache-Status wurde abgebrochen."));
+});
+
+const saveArtworkBatch = async (database, artworks) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(ARTWORK_STORE, "readwrite");
     const artworkStore = transaction.objectStore(ARTWORK_STORE);
-    for (const artwork of artworks) artworkStore.put(artwork);
-    transaction.objectStore(CACHE_STATE_STORE).put({ key: "nextOffset", value: nextOffset });
+    const keysRequest = artworkStore.getAllKeys();
+    keysRequest.onsuccess = () => {
+        const existingIds = new Set(keysRequest.result);
+        let remainingSlots = Math.max(0, CACHE_HIGH_WATER_MARK - existingIds.size);
+        for (const artwork of artworks) {
+            if (existingIds.has(artwork.id)) continue;
+            if (remainingSlots <= 0) break;
+            artworkStore.put(artwork);
+            existingIds.add(artwork.id);
+            remainingSlots -= 1;
+        }
+    };
+    keysRequest.onerror = () => reject(keysRequest.error ?? new Error("Cache-Größe konnte nicht gelesen werden."));
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error ?? new Error("Kunstwerke konnten nicht gespeichert werden."));
     transaction.onabort = () => reject(transaction.error ?? new Error("Speichern des Kunstwerk-Caches wurde abgebrochen."));
@@ -251,22 +333,29 @@ const selectDistinctArtworks = (artworks, count) => {
 const takeArtworksFromCache = async (count) => {
     const database = await openArtworkDatabase();
     return new Promise((resolve, reject) => {
-        const transaction = database.transaction(ARTWORK_STORE, "readwrite");
+        const transaction = database.transaction([ARTWORK_STORE, CACHE_STATE_STORE], "readwrite");
         const store = transaction.objectStore(ARTWORK_STORE);
         const request = store.getAll();
         let result;
 
         request.onsuccess = () => {
-            const available = selectDistinctArtworks(request.result, count);
+            const validArtworks = request.result.filter((artwork) => hasUsableArtist(artwork.artist));
+            for (const artwork of request.result) {
+                if (!hasUsableArtist(artwork.artist)) store.delete(artwork.id);
+            }
+            const available = selectDistinctArtworks(validArtworks, count);
             result = {
                 availableCount: available.length,
-                remainingCount: request.result.length
+                remainingCount: validArtworks.length
             };
             if (available.length !== count) return;
 
             for (const artwork of available) store.delete(artwork.id);
             result.artworks = available;
             result.remainingCount -= available.length;
+            if (result.remainingCount < CACHE_LOW_WATER_MARK) {
+                transaction.objectStore(CACHE_STATE_STORE).delete("highWaterReached");
+            }
         };
         request.onerror = () => reject(request.error ?? new Error("Kunstwerk-Cache konnte nicht gelesen werden."));
         transaction.oncomplete = () => resolve(result);
@@ -275,191 +364,306 @@ const takeArtworksFromCache = async (count) => {
     });
 };
 
-const refillArtworkCache = async (onRateLimit, onNetworkRetry, deadline) => {
+const refillArtworkCache = async () => {
     const database = await openArtworkDatabase();
     const searchBase = `${BASE_URL.replace("/v1", "/v1.1")}/search`;
+    const retryPage = await getCachedRetryPage(database);
+    const hasRetryPage = MEDIA_TYPES.includes(retryPage?.medium)
+        && Number.isInteger(retryPage.offset)
+        && retryPage.offset >= 0
+        && retryPage.offset <= MAX_SEARCH_WINDOW - BATCH_SIZE;
+    const medium = hasRetryPage ? retryPage.medium : await getCachedNextMedium(database);
+    const selectedMedium = MEDIA_TYPES.includes(medium) ? medium : MEDIA_TYPES[0];
     const baseFilters = {
-        medium: "Paintings",
         hasImages: "true",
         dateBegin: String(START_YEAR),
-        dateEnd: String(END_YEAR)
+        dateEnd: String(END_YEAR),
+        medium: selectedMedium
     };
-    const totalParams = new URLSearchParams({ ...baseFilters, limit: "1" });
-    const totalResponse = await fetchWithRateLimitRetry(
-        `${searchBase}?${totalParams}`,
-        onRateLimit,
-        onNetworkRetry,
-        deadline
-    );
-
-    if (!totalResponse.ok) {
-        throw new Error(`Met-Suche fehlgeschlagen: ${totalResponse.status}`);
-    }
-
-    const totalData = await totalResponse.json();
-    const totalPaintings = Number(totalData.total) || 0;
-    if (totalPaintings === 0) throw new Error("Keine Gemälde gefunden.");
-
-    const reachableAmount = Math.min(totalPaintings, MAX_SEARCH_WINDOW);
-    const maxOffset = Math.max(0, reachableAmount - BATCH_SIZE);
-    const savedOffset = Number(await getCachedNextOffset(database));
-    const offset = Number.isInteger(savedOffset) && savedOffset >= 0 && savedOffset <= maxOffset
-        ? savedOffset
+    const maxOffset = Math.max(0, MAX_SEARCH_WINDOW - BATCH_SIZE);
+    let offset = hasRetryPage
+        ? retryPage.offset
         : Math.floor(Math.random() * (maxOffset + 1));
+    let objectIDs = hasRetryPage
+        && Array.isArray(retryPage.pendingIds)
+        && retryPage.pendingIds.length > 0
+        ? retryPage.pendingIds
+        : null;
 
-    const params = new URLSearchParams({
-        ...baseFilters,
-        limit: String(BATCH_SIZE),
-        offset: String(offset)
-    });
-    const response = await fetchWithRateLimitRetry(
-        `${searchBase}?${params}`,
-        onRateLimit,
-        onNetworkRetry,
-        deadline
-    );
+    if (!objectIDs) {
+        const params = new URLSearchParams({
+            ...baseFilters,
+            limit: String(BATCH_SIZE),
+            offset: String(offset)
+        });
+        await setCachedRetryPage(database, {
+            medium: selectedMedium,
+            offset,
+            pendingIds: null
+        });
 
-    if (!response.ok) {
-        throw new Error(`Met-Suche fehlgeschlagen: ${response.status}`);
+        const fetchSearchPage = async () => {
+            const response = await fetchWithRateLimitRetry(`${searchBase}?${params}`);
+            if (!response.ok) {
+                throw new Error(`Met-Suche fehlgeschlagen: ${response.status}`);
+            }
+            const data = await response.json();
+            return Array.isArray(data.objectIDs) ? data.objectIDs : [];
+        };
+
+        objectIDs = await fetchSearchPage();
+        if (objectIDs.length === 0 && offset !== 0) {
+            offset = 0;
+            params.set("offset", "0");
+            await setCachedRetryPage(database, {
+                medium: selectedMedium,
+                offset,
+                pendingIds: null
+            });
+            objectIDs = await fetchSearchPage();
+        }
+        if (objectIDs.length === 0) {
+            await setCachedRetryPage(database, undefined);
+            const nextMedium = MEDIA_TYPES[
+                (MEDIA_TYPES.indexOf(selectedMedium) + 1) % MEDIA_TYPES.length
+            ];
+            await setCachedNextMedium(database, nextMedium);
+            throw new Error("Keine Gemälde oder Skulpturen in diesem Suchbereich gefunden.");
+        }
+        const nextMedium = MEDIA_TYPES[
+            (MEDIA_TYPES.indexOf(selectedMedium) + 1) % MEDIA_TYPES.length
+        ];
+        await setCachedNextMedium(database, nextMedium);
+        await setCachedRetryPage(database, {
+            medium: selectedMedium,
+            offset,
+            pendingIds: objectIDs
+        });
     }
 
-    const data = await response.json();
-    const objectIDs = Array.isArray(data.objectIDs)
-        ? data.objectIDs
-        : [];
-    if (objectIDs.length === 0) throw new Error("Keine Gemälde in diesem Suchbereich gefunden.");
-
-    const artworks = [];
-    const seenIds = new Set();
-    const shuffledIds = shuffle(objectIDs);
+    const pendingIds = objectIDs;
     let rateLimitFailures = false;
+    let forbiddenFailures = false;
     let networkFailures = false;
+    let objectFailure;
+    let cacheIsFull = false;
 
-    for (let index = 0; index < shuffledIds.length; index += PARALLEL_SIZE) {
-        const batch = shuffledIds.slice(index, index + PARALLEL_SIZE);
+    let index = 0;
+    while (index < pendingIds.length) {
+        const cachedCount = await getCachedArtworkCount(database);
+        const availableSlots = Math.max(0, CACHE_HIGH_WATER_MARK - cachedCount);
+        if (availableSlots === 0) {
+            cacheIsFull = true;
+            break;
+        }
+
+        const batch = pendingIds.slice(index, index + Math.min(PARALLEL_SIZE, availableSlots));
+        index += batch.length;
         const results = await Promise.allSettled(
-            batch.map((id) => getArtworkById(id, onRateLimit, onNetworkRetry, deadline))
+            batch.map((id) => getArtworkById(id))
         );
         let stopAfterBatch = false;
+        const failedIds = [];
+        const forbiddenIds = [];
+        const artworks = [];
+        const seenIds = new Set();
 
         for (const [batchIndex, result] of results.entries()) {
             const id = batch[batchIndex];
             if (result.status !== "fulfilled") {
+                if (result.reason instanceof ArtworkForbiddenError) {
+                    forbiddenIds.push(id);
+                } else {
+                    failedIds.push(id);
+                }
                 if (result.reason instanceof RateLimitError) {
                     rateLimitFailures = true;
                     stopAfterBatch = true;
                 } else if (result.reason instanceof ArtworkNetworkError) {
                     networkFailures = true;
                     stopAfterBatch = true;
+                } else if (!(result.reason instanceof ArtworkForbiddenError)) {
+                    objectFailure = result.reason instanceof Error
+                        ? result.reason
+                        : new Error(String(result.reason));
+                    stopAfterBatch = true;
                 }
-                console.warn(`Objekt ${id} konnte nicht geladen werden:`, result.reason);
                 continue;
             }
 
             const item = result.value;
             if (!isValidArtwork(item, seenIds)) continue;
             const mapped = mapArtwork(item);
-            if (!mapped || mapped.year == null) continue;
+            if (mapped.year == null) continue;
             seenIds.add(mapped.id ?? id);
             artworks.push(mapped);
         }
 
+        if (forbiddenIds.length > 1) {
+            failedIds.push(...forbiddenIds);
+            forbiddenFailures = true;
+            stopAfterBatch = true;
+        } else if (forbiddenIds.length === 1) {
+            console.warn(`Objekt ${forbiddenIds[0]} wurde nach 403-Wiederholungen übersprungen.`);
+        }
+
+        await saveArtworkBatch(database, artworks.splice(0));
+        const remainingIds = [...pendingIds.slice(index), ...failedIds];
+        await setCachedRetryPage(
+            database,
+            remainingIds.length > 0
+                ? { medium: selectedMedium, offset, pendingIds: remainingIds }
+                : undefined
+        );
         if (stopAfterBatch) break;
+
+        cacheIsFull = await getCachedArtworkCount(database) >= CACHE_HIGH_WATER_MARK;
+        if (cacheIsFull) break;
+        if (index < pendingIds.length) await delay(INTER_BATCH_DELAY_MS);
     }
 
-    const nextOffset = rateLimitFailures || networkFailures
-        ? offset
-        : offset + BATCH_SIZE > maxOffset
-            ? 0
-            : offset + BATCH_SIZE;
-    await saveArtworkBatch(database, artworks, nextOffset);
-    return { rateLimitFailures, networkFailures };
+    if (cacheIsFull) await setCacheHighWaterMarkReached(database, true);
+    return { rateLimitFailures, forbiddenFailures, networkFailures, objectFailure };
 };
 
-const startBackgroundRefill = () => {
-    if (backgroundRefillPromise) return;
+let backgroundRefillError;
 
-    backgroundRefillPromise = refillArtworkCache(
-        undefined,
-        undefined,
-        Date.now() + MAX_ARTWORK_WAIT_MS
-    )
-        .then(({ rateLimitFailures, networkFailures }) => {
-            if (rateLimitFailures || networkFailures) {
-                console.warn("Der Kunstwerk-Cache konnte nicht vollständig nachgeladen werden.");
+const startBackgroundRefill = () => {
+    if (backgroundRefillPromise) return backgroundRefillPromise;
+
+    backgroundRefillError = undefined;
+    backgroundRefillPromise = (async () => {
+        const database = await openArtworkDatabase();
+        let cachedCount = await getCachedArtworkCount(database);
+        const reachedHighWaterMark = await hasReachedCacheHighWaterMark(database);
+
+        if (cachedCount >= CACHE_HIGH_WATER_MARK) {
+            await setCacheHighWaterMarkReached(database, true);
+            return;
+        }
+        if (reachedHighWaterMark && cachedCount >= CACHE_LOW_WATER_MARK) return;
+        if (cachedCount < CACHE_LOW_WATER_MARK) {
+            await setCacheHighWaterMarkReached(database, false);
+        }
+
+        while (true) {
+            try {
+                const result = await refillArtworkCache();
+                if (result.rateLimitFailures) throw new RateLimitError();
+                if (result.forbiddenFailures) throw new ArtworkForbiddenError();
+                if (result.networkFailures) throw new ArtworkNetworkError();
+                if (result.objectFailure) throw result.objectFailure;
+
+                backgroundRefillError = undefined;
+                cachedCount = await getCachedArtworkCount(database);
+                if (cachedCount >= CACHE_HIGH_WATER_MARK) {
+                    await setCacheHighWaterMarkReached(database, true);
+                    return;
+                }
+            } catch (error) {
+                backgroundRefillError = error;
+                cachedCount = await getCachedArtworkCount(database);
+                if (cachedCount >= CACHE_HIGH_WATER_MARK) {
+                    await setCacheHighWaterMarkReached(database, true);
+                    return;
+                }
+                await delay(
+                    error instanceof ArtworkForbiddenError
+                        ? FORBIDDEN_REFILL_DELAY_MS
+                        : REFILL_RETRY_DELAY_MS
+                );
             }
-        })
+        }
+    })()
         .catch((error) => {
-            console.warn("Kunstwerke konnten im Hintergrund nicht nachgeladen werden:", error);
+            backgroundRefillError = error;
         })
         .finally(() => {
             backgroundRefillPromise = undefined;
         });
+
+    return backgroundRefillPromise;
 };
 
-const getRandomPaintings = async (count = 5, handlers = {}) => {
+const getCachedArtistNames = async (excludedArtists = [], minimumCount = 3) => {
+    const excluded = new Set(
+        excludedArtists
+            .filter((artist) => typeof artist === "string")
+            .map((artist) => artist.trim().toLowerCase())
+    );
+    const deadline = Date.now() + MAX_ARTIST_POOL_WAIT_MS;
+
+    while (true) {
+        const database = await openArtworkDatabase();
+        const artists = await new Promise((resolve, reject) => {
+            const transaction = database.transaction(ARTWORK_STORE, "readonly");
+            const request = transaction.objectStore(ARTWORK_STORE).getAll();
+            request.onsuccess = () => {
+                const uniqueArtists = new Map();
+                for (const artwork of request.result) {
+                    const artist = artwork.artist?.trim();
+                    const normalizedArtist = artist?.toLowerCase();
+                    if (!hasUsableArtist(artist) || excluded.has(normalizedArtist)) continue;
+                    if (!uniqueArtists.has(normalizedArtist)) uniqueArtists.set(normalizedArtist, artist);
+                }
+                resolve([...uniqueArtists.values()]);
+            };
+            request.onerror = () => reject(request.error ?? new Error("Künstlerliste konnte nicht gelesen werden."));
+            transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB-Lesevorgang wurde abgebrochen."));
+        });
+
+        if (artists.length >= minimumCount) return shuffle(artists);
+        const cachedCount = await getCachedArtworkCount(database);
+        const refillPaused = await hasReachedCacheHighWaterMark(database);
+        if (
+            Date.now() >= deadline ||
+            cachedCount >= CACHE_HIGH_WATER_MARK ||
+            (refillPaused && cachedCount >= CACHE_LOW_WATER_MARK)
+        ) {
+            return shuffle(artists);
+        }
+
+        startBackgroundRefill();
+        await delay(Math.min(250, deadline - Date.now()));
+    }
+};
+
+const getRandomPaintings = async (count = 5) => {
     const requestedCount = Math.max(1, Math.floor(Number(count) || 5));
     let cached = await takeArtworksFromCache(requestedCount);
     if (cached.artworks) {
-        if (cached.remainingCount <= LOW_WATER_MARK) startBackgroundRefill();
+        if (cached.remainingCount < CACHE_LOW_WATER_MARK) startBackgroundRefill();
         return cached.artworks;
     }
 
-    handlers.onCacheRefill?.();
+    startBackgroundRefill();
     const deadline = Date.now() + MAX_ARTWORK_WAIT_MS;
-    let lastError;
 
     while (Date.now() < deadline) {
-        try {
-            const refillResult = await refillArtworkCache(
-                handlers.onRateLimit,
-                handlers.onNetworkRetry,
-                deadline
-            );
-            lastError = refillResult.rateLimitFailures
-                ? new RateLimitError()
-                : refillResult.networkFailures
-                    ? new ArtworkNetworkError()
-                    : undefined;
-        } catch (error) {
-            if (error instanceof ArtworkWaitTimeoutError) break;
-            if (!(error instanceof RateLimitError) && !(error instanceof ArtworkNetworkError)) {
-                handlers.onStatus?.(error.message);
-                throw error;
-            }
-            lastError = error;
-        }
-
         cached = await takeArtworksFromCache(requestedCount);
         if (cached.artworks) {
-            handlers.onStatus?.("");
-            if (cached.remainingCount <= LOW_WATER_MARK) startBackgroundRefill();
+            if (cached.remainingCount < CACHE_LOW_WATER_MARK) startBackgroundRefill();
             return cached.artworks;
         }
 
         const remainingWait = deadline - Date.now();
         if (remainingWait <= 0) break;
-
-        handlers.onStatus?.(
-            lastError
-                ? `${lastError.message} Wir versuchen es bis zu ${MAX_ARTWORK_WAIT_SECONDS} Sekunden erneut…`
-                : `Es sind ${cached.availableCount} von ${requestedCount} Werken da. Wir laden weitere…`
-        );
-        await delay(Math.min(REFILL_RETRY_DELAY_MS, remainingWait));
+        startBackgroundRefill();
+        await delay(Math.min(250, remainingWait));
     }
 
     cached = await takeArtworksFromCache(requestedCount);
     if (cached.artworks) {
-        handlers.onStatus?.("");
-        if (cached.remainingCount <= LOW_WATER_MARK) startBackgroundRefill();
+        if (cached.remainingCount < CACHE_LOW_WATER_MARK) startBackgroundRefill();
         return cached.artworks;
     }
 
     const error = new Error(
-        `Nach bis zu ${MAX_ARTWORK_WAIT_SECONDS} Sekunden sind nur ${cached.availableCount} von ${requestedCount} benötigten Gemälden verfügbar.` +
-        (lastError ? ` Letzter API-Fehler: ${lastError.message}` : "")
+        `Nach bis zu ${MAX_ARTWORK_WAIT_SECONDS} Sekunden sind nur ${cached.availableCount} von ${requestedCount} benötigten Kunstwerken verfügbar.` +
+        (backgroundRefillError ? ` Letzter API-Fehler: ${backgroundRefillError.message}` : "")
     );
-    handlers.onStatus?.(error.message);
     throw error;
 };
+
+if (document.body.hasAttribute("data-prefetch-artworks")) startBackgroundRefill();
 
