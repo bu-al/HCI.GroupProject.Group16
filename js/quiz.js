@@ -18,6 +18,8 @@ const loaderText = document.getElementById('loader-text');
 const apiStatus = document.getElementById('api-status');
 const modeLabel = document.getElementById('mode-label');
 const questionTitle = document.getElementById('question-title');
+const questionKind = document.getElementById('question-kind');
+const answerHeading = document.getElementById('answer-heading');
 const roundCount = document.getElementById('round-count');
 const artworkImage = document.getElementById('artwork-image');
 const flipCard = document.querySelector('#artwork-frame .flip-card');
@@ -48,6 +50,10 @@ const setApiStatus = (message) => {
 
 modeLabel.textContent = mode === 'competitive' ? 'Wettkampf - Singleplayer' : 'Casual - Singleplayer';
 questionTitle.textContent = type === 'artist' ? 'Wer hat dieses Werk geschaffen?' : 'Welches Jahr schätzt du?';
+questionKind.textContent = type === 'artist' ? 'Künstler' : 'Jahreszahl';
+answerHeading.textContent = type === 'artist'
+	? 'Wer hat dieses Werk geschaffen?'
+	: 'Wann wurde dieses Werk geschaffen?';
 timer.hidden = mode !== 'competitive';
 yearControls.hidden = type !== 'year';
 artistChoices.hidden = type !== 'artist';
@@ -137,6 +143,7 @@ const submitAnswer = (answer) => {
 
 	const artwork = quizArtworks[currentRound];
 	let basePoints = 0;
+	let isCorrectArtist = false;
 	let response;
 	if (answer === null) {
 		response = 'Zeit abgelaufen – für diese Runde gibt es keine Punkte.';
@@ -146,13 +153,16 @@ const submitAnswer = (answer) => {
 		basePoints = Math.max(0, 100 - difference * 2);
 		response = `Deine Schätzung: ${estimate}. Richtig war ${artwork.year}.`;
 	} else {
-		const isCorrect = answer === artwork.artist;
-		basePoints = isCorrect ? 100 : 0;
-		response = isCorrect ? 'Richtig erkannt!' : `Gesucht war ${artwork.artist}.`;
+		isCorrectArtist = answer === artwork.artist;
+		basePoints = isCorrectArtist ? 100 : 0;
+		response = isCorrectArtist ? 'Richtig erkannt!' : `Gesucht war ${artwork.artist}.`;
 	}
 
 	flipCard.classList.add('flipped');
-	const timeBonus = mode === 'competitive' && answer !== null ? secondsLeft : 0;
+	const timeBonus = mode === 'competitive' && answer !== null
+		&& (type !== 'artist' || isCorrectArtist)
+		? secondsLeft
+		: 0;
 	const earnedPoints = basePoints + timeBonus;
 	totalScore += earnedPoints;
 

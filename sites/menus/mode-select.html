@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiz-Modus wählen – Quizéeum</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../css/base.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/sites/quiz.css">
+    <link rel="stylesheet" href="../../css/sites/home.css">
+</head>
+<body>
+    <header class="sketch-header">
+        <a class="brand brand-image" href="../index.html" aria-label="Quizéeum Startseite">
+            Quizéeum
+        </a>
+        <a class="back-link" href="../index.html">← Zurück</a>
+    </header>
+
+    <main class="quiz-page home-sketch">
+        <section class="quiz-heading">
+            <div>
+                <p class="mode" id="mode-label">Quiz-Modus</p>
+                <h1 id="question-title">Welchen Modus möchtest du spielen?</h1>
+            </div>
+        </section>
+
+        <nav class="sketch-menu" aria-label="Quiz-Art auswählen">
+            <div class="menu-column">
+                <span class="subtext">Quiz-Art</span>
+                <a class="menu-tile tile-play" id="link-year">
+                    <strong>Jahr schätzen</strong>
+                    <small>Entstehungsjahr des Werks erraten</small>
+                </a>
+                <a class="menu-tile tile-play" id="link-artist">
+                    <strong>Künstler erraten</strong>
+                    <small>Wer hat das Werk geschaffen?</small>
+                </a>
+            </div>
+        </nav>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get('mode') === 'competitive' ? 'competitive' : 'casual';
+
+        document.getElementById('link-year').href = `quiz.html?mode=${mode}&type=year`;
+        document.getElementById('link-artist').href = `quiz.html?mode=${mode}&type=artist`;
+
+        const modeLabel = document.getElementById('mode-label');
+        modeLabel.textContent = mode === 'competitive' ? 'Wettkampf – Singleplayer' : 'Casual – Singleplayer';
+    </script>
+</body>
+</html>

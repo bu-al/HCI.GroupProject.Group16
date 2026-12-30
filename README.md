@@ -1,6 +1,6 @@
 # Quizéeum
 
-**Quizéeum** ist eine minimalistische Web-App, die das Erkennen und Einordnen von Kunstwerken spielerisch vermittelt. In fünf Runden kann das Entstehungsjahr geschätzt oder der Künstler per Multiple Choice erkannt werden (TO BE IMPLEMENTED). Casual spielt sich ohne Zeitdruck; im Wettkampfmodus gibt es 10 Sekunden pro Frage und einen Zeitbonus. Ergebnisse und persönliche Bestwerte werden lokal im Browser gespeichert.
+**Quizéeum** ist eine minimalistische Web-App, die das Erkennen und Einordnen von Kunstwerken spielerisch vermittelt. In fünf Runden kann das Entstehungsjahr geschätzt oder der Künstler per Multiple Choice erkannt werden. Casual spielt sich ohne Zeitdruck; im Wettkampfmodus gibt es 10 Sekunden pro Frage und einen Zeitbonus. Ergebnisse und persönliche Bestwerte werden lokal im Browser gespeichert.
 
 ---
 
@@ -15,7 +15,7 @@ Oder über Github Pages die [Live-Demo ansehen](https://bu-al.github.io/HCI.Grou
 ## Prototyp-Umfang
 
 - Alle Seiten sind statisch und nutzen HTML, CSS sowie JavaScript.
-- Es gibt folgende Quizarten: Jahreszahl-Schätzung.
+- Es gibt folgende Quizarten: Jahreszahl-Schätzung und Künstler per Multiple Choice erraten.
 - Der Spielverlauf und die Bestenliste sind nur auf dem jeweiligen Gerät verfügbar. Es gibt keine Konten oder Online-Funktionen.
 - Die Werkbilder fehlen derzeit noch. In der Quizansicht ist der Bildbereich als Platzhalter gekennzeichnet und muss später durch die API ergänzt werden.
 

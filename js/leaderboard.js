@@ -45,10 +45,15 @@ const formatDate = (iso) => {
 const renderLeaderboard = () => {
 	const container = document.getElementById('leaderboard-list');
 	const emptyEl = document.getElementById('leaderboard-empty');
+	const modeLabel = document.getElementById('leaderboard-mode-label');
 	if (!container) return;
 
 	const params = new URLSearchParams(window.location.search);
 	const filterType = params.get('type');
+
+	if (modeLabel) {
+		modeLabel.textContent = filterType === 'artist' ? 'Künstler' : 'Jahr';
+	}
 
 	let entries = getLeaderboard();
 	if (filterType) {

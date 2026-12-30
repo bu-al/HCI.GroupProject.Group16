@@ -92,6 +92,10 @@
 	gap: 0.75rem;
 }
 
+#year-controls[hidden] {
+	display: none;
+}
+
 .year-readout {
 	display: flex;
 	justify-content: space-between;
