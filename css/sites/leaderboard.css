@@ -135,8 +135,12 @@
 	color: var(--color-text-muted);
 }
 
-/* Zurück-Button etwas weiter unter der Tabelle */
 main > .button-primary {
+	display: inline-block;
+	margin-top: 2rem;
+}
+
+main > .button-secondary {
 	display: inline-block;
 	margin-top: 2rem;
 }

@@ -229,6 +229,20 @@
 	color: #1e1c1a;
 }
 
+.final-score--multiplayer {
+	margin-bottom: 0.5rem;
+	font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+	color: #8c4a27;
+}
+
+.final-breakdown {
+	margin: 0 0 1.5rem;
+	font-size: 1.05rem;
+	font-weight: 600;
+	line-height: 1.5;
+	color: #4a4640;
+}
+
 .final-carousel-count {
 	position: absolute;
 	right: 1rem;
@@ -508,6 +522,106 @@
 
 .flip-card.flipped {
 	transform: rotateY(180deg);
+}
+
+/* Modus-Auswahl: Kacheln horizontal */
+.quiz-page.home-sketch .sketch-menu {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.quiz-page.home-sketch .player-menu {
+	margin: -0.25rem 0 0.25rem;
+}
+
+.quiz-heading[hidden],
+.sketch-menu[hidden] {
+	display: none;
+}
+
+.mode-tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+
+.player-select {
+	display: inline-grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	border: 1px solid #d8d0c5;
+	border-radius: 10px;
+	gap: 1rem;
+	padding: 0.25rem;
+	background: #f6f2ec;
+}
+
+.player-select[hidden] {
+	display: none;
+}
+
+.player-select legend {
+	grid-column: 1 / -1;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: #1e1c1a;
+	padding: 0.25rem 0.5rem 0.4rem;
+}
+
+.player-btn {
+	padding: 0.6rem 1rem;
+	font-size: 1rem;
+	font-weight: 600;
+	color: #5c5852;
+	background: transparent;
+	border: 1px solid  #d8d0c5;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.player-btn:hover {
+	background: #e9e1d7;
+}
+
+.player-btn.player-btn-One.active {
+	background: var(--color-playerOne);
+	color: #ffffff;
+}
+
+.player-btn.player-btn-Two.active {
+	background: var(--color-playerTwo);
+	color: #ffffff;
+}
+
+.player-btn:focus-visible {
+	outline: 2px solid #8c4a27;
+	outline-offset: 2px;
+}
+
+/* Turn-Indicator: Wer ist dran? (2-Spieler-Modus) */
+.turn-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.4rem 0.9rem;
+	font-size: 0.9rem;
+	font-weight: 700;
+	border-radius: 999px;
+	color: #ffffff;
+	backdrop-filter: blur(4px);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.turn-indicator[data-player="1"] {
+	background: var(--color-playerOne);
+}
+
+.turn-indicator[data-player="2"] {
+	background: var(--color-playerTwo);
+}
+
+.turn-indicator[hidden] {
+	display: none;
 }
 
 @keyframes loader-pulse {

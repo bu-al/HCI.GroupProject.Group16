@@ -3,21 +3,26 @@ const QUESTION_SECONDS = 10;
 const params = new URLSearchParams(window.location.search);
 const mode = params.get('mode') === 'competitive' ? 'competitive' : 'casual';
 const type = params.get('type') === 'artist' ? 'artist' : 'year';
+const players = mode === 'competitive' ? 1 : (Number(params.get('players')) === 2 ? 2 : 1);
 
 let quizArtworks = [];
 let artistDistractorPool = [];
 
 let currentRound = 0;
-let totalScore = 0;
+let currentPlayer = 1;
+let scores = { 1: 0, 2: 0 };
 let secondsLeft = QUESTION_SECONDS;
 let timerInterval;
 let answered = false;
 let scoreSaved = false;
 
+const totalRounds = players * ROUND_COUNT;
+
 const loader = document.getElementById('quiz-loader');
 const apiStatus = document.getElementById('api-status');
 const modeLabel = document.getElementById('mode-label');
 const questionTitle = document.getElementById('question-title');
+const turnIndicator = document.getElementById('turn-indicator');
 const questionKind = document.getElementById('question-kind');
 const answerHeading = document.getElementById('answer-heading');
 const roundCount = document.getElementById('round-count');
@@ -45,7 +50,7 @@ const setApiStatus = (message) => {
 	apiStatus.hidden = !message;
 };
 
-modeLabel.textContent = mode === 'competitive' ? 'Wettkampf - Singleplayer' : 'Casual - Singleplayer';
+modeLabel.textContent = mode === 'competitive' ? 'Wettkampf' : 'Casual';
 questionTitle.textContent = type === 'artist' ? 'Wer hat dieses Werk geschaffen?' : 'Welches Jahr schätzt du?';
 questionKind.textContent = type === 'artist' ? 'Künstler' : 'Jahreszahl';
 answerHeading.textContent = type === 'artist'
@@ -54,6 +59,17 @@ answerHeading.textContent = type === 'artist'
 timer.hidden = mode !== 'competitive';
 yearControls.hidden = type !== 'year';
 artistChoices.hidden = type !== 'artist';
+
+const updateTurnIndicator = () => {
+	if (!turnIndicator) return;
+	turnIndicator.textContent = `Spieler ${currentPlayer}`;
+	turnIndicator.dataset.player = currentPlayer;
+};
+
+if (turnIndicator) {
+	turnIndicator.hidden = players < 2;
+	updateTurnIndicator();
+}
 
 const stopTimer = () => {
 	window.clearInterval(timerInterval);
@@ -132,11 +148,15 @@ const showQuestion = ()=>  {
 	backArtworkTitle.textContent = artwork.title;
 	backArtist.textContent = artwork.artist;
 	backYear.textContent = artwork.year ?? 'Jahr unbekannt';
-	roundCount.textContent = `Runde ${currentRound + 1} von ${ROUND_COUNT}`;
+	roundCount.textContent = `Runde ${currentRound + 1} von ${totalRounds}`;
 	progress.setAttribute('aria-valuenow', currentRound);
-	progressFill.style.width = `${(currentRound / ROUND_COUNT) * 100}%`;
+	progressFill.style.width = `${(currentRound / totalRounds) * 100}%`;
 	resultPanel.hidden = true;
 	answerPanel.hidden = false;
+
+	if (players === 2) {
+		updateTurnIndicator();
+	}
 
 	if (type === 'year') {
 		yearSlider.value = '1700';
@@ -184,36 +204,62 @@ const submitAnswer = (answer) => {
 		? secondsLeft
 		: 0;
 	const earnedPoints = basePoints + timeBonus;
-	totalScore += earnedPoints;
+	scores[currentPlayer] += earnedPoints;
 
 	document.getElementById('result-title').textContent = artwork.title;
 	document.getElementById('result-detail').textContent = `${response} · ${artwork.artist}, ${artwork.year}`;
-	document.getElementById('round-points').textContent = `+${earnedPoints} Punkte${timeBonus ? ` (inkl. ${timeBonus} Zeitbonus)` : ''}`;
+	const playerAttribution = players === 2 ? ` für Spieler ${currentPlayer}` : '';
+	document.getElementById('round-points').textContent = `+${earnedPoints} Punkte${playerAttribution}${timeBonus ? ` (inkl. ${timeBonus} Zeitbonus)` : ''}`;
 	answerPanel.hidden = true;
 	resultPanel.hidden = false;
 	progress.setAttribute('aria-valuenow', currentRound + 1);
-	progressFill.style.width = `${((currentRound + 1) / ROUND_COUNT) * 100}%`;
+	progressFill.style.width = `${((currentRound + 1) / totalRounds) * 100}%`;
 };
 
 document.getElementById('next-round').addEventListener('click', () => {
 	flipCard.classList.remove('flipped');
 	currentRound += 1;
+	if (players === 2) {
+		currentPlayer = currentPlayer === 1 ? 2 : 1;
+	}
 	if (currentRound >= quizArtworks.length) {
 		stopTimer();
 		resultPanel.hidden = true;
 		finalPanel.hidden = false;
-		document.getElementById('final-score').textContent = `${totalScore} Punkte`;
-		const form = document.getElementById('save-score-form');
-		if (form) {
-			setTotalAbsolvedGames();
-			setTotalAmountOfPoints(totalScore);
-			setAverageAmountOfPoints();
-		}
-		startFinalCarousel();
 		document.querySelector('.quiz-heading').hidden = true;
 		document.querySelector('.artwork-panel').setAttribute('aria-label', 'Bilder der Quizrunde');
 		timer.hidden = true;
 		progress.hidden = true;
+
+		const finalScoreEl = document.getElementById('final-score');
+		if (players === 2) {
+			const s1 = scores[1];
+			const s2 = scores[2];
+			let winnerText = '';
+			if (s1 > s2) {
+				winnerText = 'Spieler 1 gewinnt!';
+			} else if (s2 > s1) {
+				winnerText = 'Spieler 2 gewinnt!';
+			} else {
+				winnerText = `Unentschieden! Beide haben ${s1} Punkte.`;
+			}
+			finalScoreEl.textContent = winnerText;
+			finalScoreEl.classList.add('final-score--multiplayer');
+			const breakdown = document.createElement('p');
+			breakdown.className = 'final-breakdown';
+			breakdown.textContent = `Spieler 1: ${s1} Punkte · Spieler 2: ${s2} Punkte`;
+			finalScoreEl.insertAdjacentElement('afterend', breakdown);
+		} else {
+			finalScoreEl.textContent = `${scores[1]} Punkte`;
+			const form = document.getElementById('save-score-form');
+			if (form) {
+				setTotalAbsolvedGames();
+				const finalScore = scores[1];
+				setTotalAmountOfPoints(finalScore);
+				setAverageAmountOfPoints();
+			}
+		}
+		startFinalCarousel();
 		return;
 	}
 	showQuestion();
@@ -241,9 +287,10 @@ document.getElementById('save-score-form').addEventListener('submit', (event) =>
 	const nameInput = document.getElementById('player-name');
 	const name = nameInput ? (nameInput.value.trim() || 'Du') : 'Du';
 
+	const finalScore = players === 2 ? Math.max(scores[1], scores[2]) : scores[1];
 	saveLeaderboardEntry({
 		name,
-		score: totalScore,
+		score: finalScore,
 		type,
 		date: new Date().toISOString()
 	});
@@ -255,7 +302,7 @@ document.getElementById('save-score-form').addEventListener('submit', (event) =>
 
 const init = async () => {
 	try {
-		quizArtworks = await getRandomPaintings(ROUND_COUNT);
+		quizArtworks = await getRandomPaintings(totalRounds);
 		if (type === 'artist') {
 			artistDistractorPool = await getCachedArtistNames(
 				quizArtworks.map((artwork) => artwork.artist)
