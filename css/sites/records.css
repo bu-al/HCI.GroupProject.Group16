@@ -1,3 +1,40 @@
 .record-list {
 	margin-bottom: 2.1rem;
 }
+
+.record-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.9rem 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.record-item:last-child {
+	border-bottom: 0;
+}
+
+.record-label {
+	min-width: 0;
+	color: var(--color-text-muted);
+	overflow-wrap: anywhere;
+}
+
+.record-value {
+	flex: 0 0 auto;
+	font-size: 1.25rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+	.record-panel {
+		padding: 1rem;
+	}
+
+	.record-panel h1 {
+		margin-top: 0;
+		font-size: clamp(1.5rem, 7vw, 2rem);
+	}
+}

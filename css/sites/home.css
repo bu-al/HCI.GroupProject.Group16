@@ -60,3 +60,26 @@
 	background-color: #f8e9e3;
 	border-color: var(--color-brand);
 }
+
+@media (max-width: 600px) {
+	.home-sketch {
+		padding: 1rem 1rem 2rem;
+	}
+
+	.home-sketch .sketch-menu {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sketch-header {
+		margin-bottom: 1.25rem;
+	}
+
+	.image-description {
+		margin-top: 1rem;
+		font-size: 0.95rem;
+	}
+
+	.menu-tile {
+		padding: 1rem 1.1rem;
+	}
+}
